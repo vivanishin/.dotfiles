@@ -10,7 +10,15 @@
 <Multi_key> <p> <i>                     : "π"   U03C0    # GREEK SMALL LETTER PI
 <Multi_key> <n> <o>              	: "❌"   U274C    # Cross Mark
 <Multi_key> <o> <k>              	: "✓"   U2713    # Check Mark
-<Multi_key> <minus> <space>	 	: "— "   U2014   # EM DASH, SPACE
+<Multi_key> <minus> <space>             : " — "  # NBSP, EM DASH, SPACE
+
+# Russian guillemets: same keys as < and > in the English layout.
+<Multi_key> <Cyrillic_be> <Cyrillic_be> : "«"   U00AB
+<Multi_key> <Cyrillic_yu> <Cyrillic_yu> : "»"   U00BB
+<Multi_key> <Cyrillic_be> <Cyrillic_yu> : "«»"
+<Multi_key> <Cyrillic_BE> <Cyrillic_BE> : "«"   U00AB
+<Multi_key> <Cyrillic_YU> <Cyrillic_YU> : "»"   U00BB
+<Multi_key> <Cyrillic_BE> <Cyrillic_YU> : "«»"
 
 include "%H/.priv/xcompose"
 

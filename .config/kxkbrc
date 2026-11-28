@@ -1,5 +1,7 @@
 [Layout]
 DisplayNames=,
 LayoutList=ru,us
+Options=compose:ralt
+ResetOldOptions=true
 Use=true
 VariantList=,
