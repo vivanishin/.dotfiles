@@ -1,5 +1,7 @@
 ;;; -*- lexical-binding: t -*-
 
+(require 'compile)
+
 (defun vi-rename-visited-file ()
   "Rename the current file, prefilling its full name for editing."
   (interactive)
@@ -11,18 +13,29 @@
                        (file-name-nondirectory buffer-file-name)))
     (call-interactively #'rename-visited-file)))
 
+(defun vi-compile-buffer ()
+  "Build the document or project for the current buffer."
+  (interactive)
+  (cond
+   ((and buffer-file-name (string-suffix-p ".typ" buffer-file-name))
+    (let* ((default-directory (file-name-directory buffer-file-name))
+           (compilation-directory default-directory)
+           (compile-command
+            (if (seq-some #'file-regular-p '("GNUmakefile" "makefile" "Makefile"))
+                (default-value 'compile-command)
+              (concat "typst compile --diagnostic-format short -- "
+                      (shell-quote-argument (file-name-nondirectory buffer-file-name))))))
+      (recompile)))
+   ((derived-mode-p 'org-mode) (org-latex-export-to-pdf))
+   (t (recompile))))
+
 (global-set-key (kbd "C-c q") 'auto-fill-mode)
 (global-set-key (kbd "C-;") 'comment-line)
 (global-set-key (kbd "C-x C-j") 'dired-jump)
 (global-set-key (kbd "<f2>") #'vi-rename-visited-file)
 (global-set-key (kbd "<f4>") #'osl-capture)
 (global-set-key (kbd "<f6>") 'flyspell-buffer)
-(global-set-key (kbd "<f7>")
-  (lambda ()
-    (interactive)
-    (if (derived-mode-p 'org-mode)
-        (org-latex-export-to-pdf)
-      (recompile))))
+(global-set-key (kbd "<f7>") #'vi-compile-buffer)
 (global-set-key (kbd "<f8>") 'kill-current-buffer)
 (global-set-key (kbd "<f9>") 'kill-current-buffer)
 
