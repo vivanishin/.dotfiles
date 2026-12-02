@@ -1,0 +1,21 @@
+#!/bin/bash
+
+# Extend the host's i3status configuration in its usual lookup order.
+configs=("${XDG_CONFIG_HOME:-$HOME/.config}/i3status/config" "$HOME/.i3status.conf")
+IFS=: read -r -a system_dirs <<< "${XDG_CONFIG_DIRS:-/etc/xdg}"
+for dir in "${system_dirs[@]}"; do
+    if [[ -n "$dir" ]]; then
+        configs+=("$dir/i3status/config")
+    fi
+done
+
+for config in "${configs[@]}" /etc/i3status.conf; do
+    if [[ -f "$config" ]]; then
+        exec i3status "$@" -c <(
+            cat -- "$config" &&
+                printf '\n%s\n' 'order += "tztime iso_week"' 'tztime iso_week { format = "W%V" }'
+        )
+    fi
+done
+
+exec i3status "$@"
