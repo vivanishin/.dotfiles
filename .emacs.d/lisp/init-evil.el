@@ -2,6 +2,31 @@
 
 ;; TODO: Help mode, Magit log mode, MagitPopup mode. 
 (require 'vi--helpers)
+(require 'ffap)
+
+(defun vi--find-file-at-point ()
+  "Visit the file at point, following FILE:LINE or FILE:LINE:COLUMN."
+  (interactive)
+  (let ((file (and (not current-prefix-arg) (ffap-guesser))))
+    (if (and file (not (ffap-url-p file))
+             (save-excursion
+               ;; FFAP's filename bounds sometimes include the line number.
+               (goto-char (cadr ffap-string-at-point-region))
+               (skip-chars-forward ":0-9")
+               (let ((end (point)))
+                 (goto-char (car ffap-string-at-point-region))
+                 (re-search-forward
+                  (concat (regexp-quote (file-name-nondirectory file))
+                          ":\\([0-9]+\\)\\(?::\\([0-9]+\\)\\)?")
+                  end t))))
+        (let ((line (string-to-number (match-string 1)))
+              (column (max 0 (1- (string-to-number (or (match-string 2) "1"))))))
+          (find-file-at-point file)
+          (let ((pos (save-restriction (widen) (evil-line-position line column))))
+            (when (and widen-automatically (not (<= (point-min) pos (point-max))))
+              (widen))
+            (goto-char pos)))
+      (call-interactively #'find-file-at-point))))
 
 (defun vi--config-evil ()
   "Configure evil mode."
@@ -44,6 +69,8 @@
   (define-key isearch-mode-map (kbd "<down>") #'isearch-ring-advance)
 
   ;; Global bindings.
+  (evil-declare-abort-repeat #'vi--find-file-at-point)
+  (define-key evil-normal-state-map "gf" #'vi--find-file-at-point)
   (evil-define-key 'normal global-map (kbd "C-f")  'evil-scroll-down)
   (evil-define-key 'normal global-map (kbd "C-u")  'evil-scroll-up)
   (evil-define-key 'normal global-map (kbd "z z")  'evil-write)
