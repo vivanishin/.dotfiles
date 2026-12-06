@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "last-used-desktop",
+        "Name": "Last Used Desktop",
+        "Description": "Return to the last used virtual desktop with Meta+Tab",
+        "EnabledByDefault": true,
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

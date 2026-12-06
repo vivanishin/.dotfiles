@@ -125,9 +125,16 @@ workspace/
 
 .ipython/
 .lesshst
-.local/
+.local/*
 !.local/share/
+.local/share/*
+!.local/share/kwin/
+.local/share/kwin/*
+!.local/share/kwin/scripts/
+.local/share/kwin/scripts/*
+!.local/share/kwin/scripts/last-used-desktop/
 !.local/share/konsole/
+.local/share/konsole/*
 !.local/share/konsole/SolarizedBase.profile
 !.local/share/konsole/SolarizedLight.profile
 !.local/share/konsole/SolarizedDark.profile
