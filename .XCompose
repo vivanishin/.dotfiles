@@ -12,6 +12,15 @@
 <Multi_key> <o> <k>              	: "✓"   U2713    # Check Mark
 <Multi_key> <minus> <space>             : " — "  # NBSP, EM DASH, SPACE
 
+# Russian aliases: same physical keys as the English sequences above.
+<Multi_key> <Cyrillic_softsign> <Cyrillic_u> : "VLADISLAV IVANISHIN"
+<Multi_key> <Cyrillic_ef> <Cyrillic_tse>     : "awk '{print $1}'"
+<Multi_key> <Cyrillic_ze> <Cyrillic_ze>      : "ping ya.ru"
+<Multi_key> <Cyrillic_tse> <Cyrillic_a>      : "sudo wifi-menu"
+<Multi_key> <Cyrillic_ze> <Cyrillic_sha>     : "π"   U03C0
+<Multi_key> <Cyrillic_te> <Cyrillic_shcha>   : "❌"   U274C
+<Multi_key> <Cyrillic_shcha> <Cyrillic_el>   : "✓"   U2713
+
 # Russian guillemets: same keys as < and > in the English layout.
 <Multi_key> <Cyrillic_be> <Cyrillic_be> : "«"   U00AB
 <Multi_key> <Cyrillic_yu> <Cyrillic_yu> : "»"   U00BB
@@ -19,6 +28,10 @@
 <Multi_key> <Cyrillic_BE> <Cyrillic_BE> : "«"   U00AB
 <Multi_key> <Cyrillic_YU> <Cyrillic_YU> : "»"   U00BB
 <Multi_key> <Cyrillic_BE> <Cyrillic_YU> : "«»"
+
+# Right arrow: same keys as -> in the English layout.
+<Multi_key> <minus> <Cyrillic_yu>      : "→"   U2192
+<Multi_key> <minus> <Cyrillic_YU>      : "→"   U2192
 
 include "%H/.priv/xcompose"
 
