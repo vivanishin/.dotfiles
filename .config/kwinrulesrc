@@ -1,0 +1,10 @@
+[5cac839e-5907-4b72-b7c0-b670715cd4a7]
+Description=Prevent Zoom from stealing focus
+fsplevel=4
+fsplevelrule=2
+wmclass=zoom
+wmclasscomplete=false
+wmclassmatch=1
+
+[General]
+Order=5cac839e-5907-4b72-b7c0-b670715cd4a7
