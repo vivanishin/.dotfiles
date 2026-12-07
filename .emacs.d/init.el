@@ -198,8 +198,81 @@
 (use-package clang-format
   :ensure t)
 
+;; [[osl:329]]
 (use-package pdf-tools
-  :ensure t)
+  :ensure t
+  :defer t
+  :custom (pdf-view-midnight-invert nil)
+  :hook ((pdf-view-mode . pdf-view-themed-minor-mode)
+         (pdf-view-mode . pdf-isearch-minor-mode))
+  :init (pdf-loader-install t t)
+  :config
+  (defun my/pdf-refresh-theme (theme)
+    "Refresh open PDFs that follow the Emacs theme."
+    ;; Enabling a theme also reapplies the special `user' theme.
+    (unless (eq theme 'user)
+      (dolist (buffer (buffer-list))
+        (with-current-buffer buffer
+          (when (and pdf-view-themed-minor-mode
+                     (not pdf-view-midnight-minor-mode))
+            (pdf-view-refresh-themed-buffer t))))))
+  (add-hook 'enable-theme-functions #'my/pdf-refresh-theme)
+
+  (defvar-local my/gnus-pdf-temp-file nil
+    "Temporary file owned by this Gnus attachment buffer.")
+  (put 'my/gnus-pdf-temp-file 'permanent-local t)
+  (defun my/pdf-open-in-zathura ()
+    "Open this PDF in Zathura at the current page."
+    (interactive)
+    (pdf-util-assert-pdf-buffer)
+    (let* ((file (pdf-view-buffer-file-name))
+           (input (when (or (equal file my/gnus-pdf-temp-file)
+                            (not (equal file buffer-file-name)))
+                    file))
+           (default-directory (file-name-directory file)))
+      ;; Pass temporary copies on stdin so closing the buffer cannot remove
+      ;; the file before Zathura opens it.
+      (call-process "zathura" input 0 nil
+                    "--page" (number-to-string (pdf-view-current-page))
+                    "--" (if input "-" file))))
+  (keymap-set pdf-view-mode-map "E" #'my/pdf-open-in-zathura)
+  (with-eval-after-load 'evil
+    (evil-define-key 'normal pdf-view-mode-map "E" #'my/pdf-open-in-zathura)))
+
+(with-eval-after-load 'gnus-art
+  (defun my/gnus-pdf-at-point ()
+    (let ((handle (get-text-property (point) 'gnus-data)))
+      (and (equal (mm-handle-media-type handle) "application/pdf") handle)))
+
+  (defun my/gnus-open-attachment ()
+    "Open a PDF using the regular file viewer, or press the MIME button."
+    (interactive)
+    (if-let* ((handle (my/gnus-pdf-at-point)))
+        (let* ((file (make-temp-file "gnus-pdf-" nil ".pdf"))
+               (cleanup (lambda () (delete-file file))))
+          (add-hook 'kill-emacs-hook cleanup)
+          (mm-save-part-to-file handle file)
+          (let ((enable-local-variables nil))
+            (find-file-read-only file))
+          (setq-local my/gnus-pdf-temp-file file)
+          (add-hook 'kill-buffer-hook
+                    (lambda ()
+                      (funcall cleanup)
+                      (remove-hook 'kill-emacs-hook cleanup))
+                    nil t)
+          (when-let* ((name (mm-handle-filename handle)))
+            (rename-buffer (file-name-nondirectory name) t)))
+      (call-interactively #'gnus-article-press-button)))
+
+  (defun my/gnus-open-attachment-externally ()
+    "Open a PDF in Zathura, or use the usual Gnus action for E."
+    (interactive)
+    (if-let* ((handle (my/gnus-pdf-at-point)))
+        (mm-display-external handle "zathura -- %s")
+      (call-interactively #'gnus-mime-view-part-internally)))
+
+  (keymap-set gnus-mime-button-map "RET" #'my/gnus-open-attachment)
+  (keymap-set gnus-mime-button-map "E" #'my/gnus-open-attachment-externally))
 
 (use-package grep-a-lot
   :ensure t
