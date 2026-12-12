@@ -63,7 +63,13 @@
 (when window-system
  (require 'solarized)
  (load-theme 'solarized-dark t) ;wombat; misterioso; wheatgrass
- (add-to-list 'default-frame-alist '(font . "Inconsolata LGC 11"))
+ (let* ((families (font-family-list))
+        (family (seq-find (lambda (name) (member name families))
+                          '("Inconsolata LGC Nerd Font Mono"
+                            "Inconsolata LGC"))))
+   (when family
+     (add-to-list 'default-frame-alist
+                  (cons 'font (concat family " 11")))))
  (setq x-pointer-shape x-pointer-arrow))
 
 (menu-bar-mode -1)
