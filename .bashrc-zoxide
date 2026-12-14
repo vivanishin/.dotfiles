@@ -26,6 +26,7 @@ __zoxide_oldpwd="$(__zoxide_pwd)"
 
 function __zoxide_hook() {
     \builtin local -r retval="$?"
+    __zoxide_hook_ok=1
     \builtin local pwd_tmp
     pwd_tmp="$(__zoxide_pwd)"
     if [[ ${__zoxide_oldpwd} != "${pwd_tmp}" ]]; then
@@ -40,7 +41,7 @@ function __zoxide_hook() {
 # Initialize hook.
 if [[ ${PROMPT_COMMAND:=} != *'__zoxide_hook'* ]]; then
     if [[ "$(declare -p PROMPT_COMMAND 2>&1)" == "declare -a"* ]]; then
-        PROMPT_COMMAND=("${PROMPT_COMMAND[@]}" __zoxide_hook)
+        PROMPT_COMMAND=("${PROMPT_COMMAND[@]}" '__zoxide_hook || \builtin true')
     else
         # shellcheck disable=SC2128,SC2178
         PROMPT_COMMAND="${PROMPT_COMMAND%"${PROMPT_COMMAND##*[![:space:];]}"}"
@@ -52,10 +53,8 @@ fi
 # Report common issues.
 function __zoxide_doctor() {
     [[ ${_ZO_DOCTOR:-1} -eq 0 ]] && return 0
-    # shellcheck disable=SC2199
-    [[ ${PROMPT_COMMAND[@]:-} == *'__zoxide_hook'* ]] && return 0
-    # shellcheck disable=SC2199
-    [[ ${__vsc_original_prompt_command[@]:-} == *'__zoxide_hook'* ]] && return 0
+    [[ -n ${__zoxide_hook_ok:-} ]] && return 0
+    [[ $- == *i* ]] || return 0
 
     _ZO_DOCTOR=0
     \builtin printf '%s\n' \
