@@ -2,10 +2,10 @@
   "$schema": "https://opencode.ai/config.json",
   "providers": {
     "litellm": {
-      "env": ["LITELLM_API_KEY"],
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
-        "baseURL": "https://litellm.ispras.ru/v1"
+        "baseURL": "https://litellm.ispras.ru/v1",
+        "apiKey": "{file:/home/vlad/.priv/token/litellm/ispras}"
       },
       "models": {
         "qwen/qwen3.8-27B-fp8": {}
