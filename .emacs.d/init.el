@@ -458,6 +458,19 @@ the name of FILE in the current directory, suitable for creation"
   (require 'init-gnus))
 
 ;;; ------------------------------------------------------------
+;;; WoMan: handle groff's .de1 macro-definition request.
+;; rst2man (docutils) uses `.de1' for its INDENT/UNINDENT macros; WoMan
+;; only knows `.de', so it prints the macro body as literal text.
+(with-eval-after-load 'woman
+  (defun my/woman-fix-de1 (from to)
+    "Treat groff `.de1' as `.de' between FROM and TO."
+    (save-excursion
+      (goto-char from)
+      (while (re-search-forward "^\\.de1\\([ \t]+\\)" to t)
+        (replace-match (concat ".de" (match-string 1)) t t))))
+  (advice-add 'woman-pre-process-region :before #'my/woman-fix-de1))
+
+;;; ------------------------------------------------------------
 ;;; The rest of my key mappings. Makes sense to put it after all package loads.
 (require 'osl)
 (require 'vi--global-bindings)
