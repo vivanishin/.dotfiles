@@ -40,7 +40,8 @@
 (defun vi-compile-buffer ()
   "Build the current document's PDF or recompile the current project.
 Markdown, text and Typst documents use the nearest ancestor makefile.
-Without a makefile, Typst uses its compiler directly."
+Without a makefile, Typst uses its compiler directly.
+Return the compilation buffer or, for Org export, the PDF file name."
   (interactive)
   (let ((command (and buffer-file-name
                       (vi--document-compile-command buffer-file-name))))
@@ -52,6 +53,43 @@ Without a makefile, Typst uses its compiler directly."
         (recompile)))
      ((derived-mode-p 'org-mode) (org-latex-export-to-pdf))
      (t (recompile)))))
+
+(defun vi--matching-pdf-name ()
+  "Return the expected PDF path for the current local file, if any."
+  (when (and buffer-file-name (not (file-remote-p buffer-file-name)))
+    (file-name-with-extension buffer-file-name "pdf")))
+
+(defun vi-open-matching-pdf (pdf)
+  "Open PDF with Dired's external viewer.
+Interactively, use the PDF with the same base name as the visited file."
+  (interactive (list (vi--matching-pdf-name)))
+  (if (and pdf (file-regular-p pdf))
+      (shell-command-do-open (list pdf))
+    (message "No matching PDF found")))
+
+(defun vi-compile-and-open-pdf ()
+  "Run `vi-compile-buffer' and open the PDF on success."
+  (interactive)
+  (let* ((pdf (or (vi--matching-pdf-name)
+                  (user-error "Not visiting a local file")))
+         (result (vi-compile-buffer)))
+    (if (bufferp result)
+        (with-current-buffer result
+          (letrec ((finish
+                    (lambda (_buffer status)
+                      (remove-hook 'compilation-finish-functions finish t)
+                      (when (string-prefix-p "finished" status)
+                        (vi-open-matching-pdf pdf)))))
+            (add-hook 'compilation-finish-functions finish t t)))
+      (vi-open-matching-pdf result))))
+
+;; Fall through to the usual C-e binding when there is no matching PDF.
+(define-key evil-normal-state-map (kbd "C-e")
+  '(menu-item "" vi-open-matching-pdf
+              :filter (lambda (cmd)
+                        (let ((pdf (vi--matching-pdf-name)))
+                          (and pdf (file-regular-p pdf) cmd)))))
+(define-key evil-normal-state-map (kbd "C-S-e") #'vi-compile-and-open-pdf)
 
 (global-set-key (kbd "C-c q") 'auto-fill-mode)
 (global-set-key (kbd "C-;") 'comment-line)
