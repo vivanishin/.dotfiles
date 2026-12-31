@@ -44,8 +44,26 @@
               (insert "#+BEGIN_" choice "\n")
               (save-excursion (insert "#+END_" choice))))))))))
 
+(defun vi-org-narrow-to-top-level-subtree ()
+  "Narrow to the top-level subtree, preserving point and showing its title."
+  (interactive)
+  (let* ((heading nil)
+         (bounds
+          (save-excursion
+            (save-restriction
+              (widen)
+              (org-back-to-heading t)
+              (while (org-up-heading-safe))
+              (setq heading (org-get-heading t t t t))
+              (org-narrow-to-subtree)
+              (cons (point-min) (point-max))))))
+    (narrow-to-region (car bounds) (cdr bounds))
+    (message "Narrowed to: %s" heading)))
+
 ;;bind to key
 (with-eval-after-load 'org
+  (define-key org-mode-map (kbd "<f5>")
+              #'vi-org-narrow-to-top-level-subtree)
   (define-key org-mode-map (kbd "C-<") 'org-begin-template)
   (define-key org-mode-map (kbd "<f1>") 'org-agenda-list)
   (define-key org-mode-map (kbd "<f2>") 'org-agenda-todo))
