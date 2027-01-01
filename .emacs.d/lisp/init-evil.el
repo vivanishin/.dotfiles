@@ -4,10 +4,55 @@
 (require 'vi--helpers)
 (require 'ffap)
 
+(defconst vi--ffap-location-regexp
+  (rx ":" (group (+ (in "0-9"))) (opt ":" (group (+ (in "0-9")))))
+  "Match a line number and optional column after a file name.")
+
+(defun vi--ffap-path-bounds ()
+  "Bound a possible path by quotes, tabs and the start of another path."
+  (save-excursion
+    (let ((here (point))
+          (beg (line-beginning-position))
+          (end (line-end-position)))
+      (goto-char beg)
+      (while (and (< (point) end)
+                  (re-search-forward
+                   (rx (or (any "`'\"\t")
+                           (seq " " (group (opt (or "~" "." "..")) "/"))))
+                   end t))
+        (let ((next (or (match-beginning 1) (match-end 0))))
+          (if (<= next here)
+              (setq beg next)
+            (setq end (match-beginning 0)))))
+      (goto-char end)
+      (skip-chars-backward " " beg)
+      (cons beg (point)))))
+
+(defun vi--ffap-local-file ()
+  "Prefer a literal local file over FFAP's guesses across spaces."
+  (when (and ffap-file-name-with-spaces (not (use-region-p))
+             (natnump ffap-max-region-length) (not (ffap-url-at-point))
+             (not (file-remote-p default-directory)))
+    (pcase-let ((`(,beg . ,end) (vi--ffap-path-bounds)))
+      (or (when (and (<= beg (point) end) (< (- end beg) ffap-max-region-length))
+            (let ((file (string-trim-right (buffer-substring-no-properties beg end)
+                                           vi--ffap-location-regexp)))
+              (when (and (not (file-remote-p file)) (file-regular-p file))
+                (setq ffap-string-at-point-region (list beg end))
+                file)))
+          ;; An install destination may not exist yet.  If FFAP joined
+          ;; arguments, offer just the absolute path under point.
+          (when (string-match-p (rx blank "/") (ffap-string-at-point))
+            (let* ((ffap-file-name-with-spaces nil)
+                   (word (ffap-string-at-point)))
+              (and (string-prefix-p "/" word) (not (string-search ":" word))
+                   word)))))))
+
 (defun vi--find-file-at-point ()
   "Visit the file at point, following FILE:LINE or FILE:LINE:COLUMN."
   (interactive)
-  (let ((file (and (not current-prefix-arg) (ffap-guesser))))
+  (let* ((local (and (not current-prefix-arg) (vi--ffap-local-file)))
+         (file (or local (and (not current-prefix-arg) (ffap-guesser)))))
     (if (and file (not (ffap-url-p file))
              (save-excursion
                ;; FFAP's filename bounds sometimes include the line number.
@@ -17,7 +62,7 @@
                  (goto-char (car ffap-string-at-point-region))
                  (re-search-forward
                   (concat (regexp-quote (file-name-nondirectory file))
-                          ":\\([0-9]+\\)\\(?::\\([0-9]+\\)\\)?")
+                          vi--ffap-location-regexp)
                   end t))))
         (let ((line (string-to-number (match-string 1)))
               (column (max 0 (1- (string-to-number (or (match-string 2) "1"))))))
@@ -26,7 +71,9 @@
             (when (and widen-automatically (not (<= (point-min) pos (point-max))))
               (widen))
             (goto-char pos)))
-      (call-interactively #'find-file-at-point))))
+      (if local
+          (find-file-at-point (ffap-prompter local))
+        (call-interactively #'find-file-at-point)))))
 
 (defun vi--config-evil ()
   "Configure evil mode."
